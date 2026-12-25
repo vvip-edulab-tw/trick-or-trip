@@ -517,14 +517,30 @@ const WASHI_TAPE_CLASSES = [
   { cls: 'tot-washi-lavender', tilt: 'rotate-[1.8deg]' }
 ];
 
-const CURRENCY_META = {
+const DEFAULT_CURRENCY_META = {
   TWD: { symbol: 'NT$', label: '台幣 (TWD)', defaultRate: 1 },
   JPY: { symbol: '¥', label: '日圓 (JPY)', defaultRate: 0.215 },
   KRW: { symbol: '₩', label: '韓元 (KRW)', defaultRate: 0.0235 },
   USD: { symbol: '$', label: '美金 (USD)', defaultRate: 32.0 },
-  EUR: { symbol: '€', label: '歐元 (EUR)', defaultRate: 34.8 },
-  THB: { symbol: '฿', label: '泰銖 (THB)', defaultRate: 0.92 }
+  EUR: { symbol: '€', label: '歐元 (EUR)', defaultRate: 35.3 },
+  THB: { symbol: '฿', label: '泰銖 (THB)', defaultRate: 0.92 },
+  VND: { symbol: '₫', label: '越南盾 (VND)', defaultRate: 0.00127 },
+  AUD: { symbol: 'A$', label: '澳幣 (AUD)', defaultRate: 21.5 }
 };
+
+const CUSTOM_CURRENCIES_KEY = 'tot_custom_currencies';
+
+function loadCustomCurrencies() {
+  try {
+    const raw = localStorage.getItem(CUSTOM_CURRENCIES_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+const CURRENCY_META = { ...DEFAULT_CURRENCY_META, ...loadCustomCurrencies() };
 
 const COVER_THEMES = [
   { id: 'pumpkin', label: '南瓜糖果橘', gradient: 'from-[#F8B66D] via-[#F28C38] to-[#F6C453]' },
@@ -533,6 +549,18 @@ const COVER_THEMES = [
   { id: 'honey', label: '蜂蜜晴空藍', gradient: 'from-[#9EC6DD] via-[#7BAAC7] to-[#F6C453]' },
   { id: 'peach', label: '蜜桃繪本粉', gradient: 'from-[#F6B4A8] via-[#EE9384] to-[#F7C97E]' }
 ];
+function coverGradientStyle(grad) {
+  const from = grad?.match(/from-\[(#[0-9A-Fa-f]{3,8})\]/)?.[1];
+  const via = grad?.match(/via-\[(#[0-9A-Fa-f]{3,8})\]/)?.[1];
+  const to = grad?.match(/to-\[(#[0-9A-Fa-f]{3,8})\]/)?.[1];
+  if (from && via && to) {
+    return { backgroundImage: `linear-gradient(135deg, ${from}, ${via}, ${to})` };
+  }
+  if (from && to) {
+    return { backgroundImage: `linear-gradient(135deg, ${from}, ${to})` };
+  }
+  return { backgroundImage: 'linear-gradient(135deg, #F8B66D, #F28C38, #F6C453)' };
+}
 
 // 相容舊版 localStorage 儲存的封面漸層，自動轉換為糖果手帳配色
 const LEGACY_GRADIENT_MAP = {
@@ -1876,6 +1904,46 @@ export default function App() {
     coverGradient: COVER_THEMES[0].gradient,
     coverEmoji: '✈️'
   });
+  const [customCurrOpen, setCustomCurrOpen] = useState(false);
+  const [customCurrForm, setCustomCurrForm] = useState({
+    code: '',
+    name: '',
+    symbol: '',
+    rate: ''
+  });
+  const [customCurrError, setCustomCurrError] = useState('');
+
+  const handleAddCustomCurrency = () => {
+    const code = customCurrForm.code.trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
+    const name = customCurrForm.name.trim() || code;
+    const symbol = customCurrForm.symbol.trim() || code;
+    const rate = Number(customCurrForm.rate);
+
+    if (code.length < 2) {
+      setCustomCurrError('請輸入 2～5 碼英文幣別代碼（例如 GBP、SGD）');
+      return;
+    }
+    if (!Number.isFinite(rate) || rate <= 0) {
+      setCustomCurrError('請輸入大於 0 的預設匯率（1 外幣 = 幾台幣）');
+      return;
+    }
+
+    const entry = { symbol, label: `${name} (${code})`, defaultRate: rate };
+    CURRENCY_META[code] = entry;
+
+    const saved = { ...loadCustomCurrencies(), [code]: entry };
+    try {
+      localStorage.setItem(CUSTOM_CURRENCIES_KEY, JSON.stringify(saved));
+    } catch {
+      // 忽略無痕視窗或儲存空間限制
+    }
+
+    setNewProjForm((p) => ({ ...p, defaultCurrency: code }));
+    setCustomCurrForm({ code: '', name: '', symbol: '', rate: '' });
+    setCustomCurrError('');
+    setCustomCurrOpen(false);
+  };
+
 
   const newProjDuration = useMemo(
     () => calculateTripDuration(newProjForm.startDate, newProjForm.endDate),
@@ -2819,7 +2887,10 @@ export default function App() {
                   className="group tot-card tot-card-interactive overflow-hidden cursor-pointer flex flex-col"
                 >
                   {/* 蠟筆淡彩手帳封面 */}
-                  <div className={`h-36 bg-gradient-to-br ${coverGrad} tot-cover-texture p-5 flex flex-col justify-between relative border-b-2 border-[#433730]`}>
+                  <div
+                    style={coverGradientStyle(coverGrad)}
+                    className={`h-36 bg-linear-to-br ${coverGrad} tot-cover-texture p-5 flex flex-col justify-between relative border-b-2 border-[#433730]`}
+                  >
                     <div className="flex items-start justify-between gap-2">
                       <div className="w-14 h-14 rounded-2xl bg-[#FFFEFA] border-2 border-[#433730] shadow-[2.5px_2.5px_0_#433730] flex items-center justify-center text-3xl rotate-[-3deg] group-hover:rotate-[3deg] transition-transform">
                         {proj.coverEmoji}
@@ -3770,7 +3841,7 @@ export default function App() {
                 <>
                   {/* KPI 統計卡片 */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div className="rounded-[24px] border-2 border-[#433730] shadow-[4px_4px_0_#433730] bg-gradient-to-br from-[#F9CE82] via-[#F7B267] to-[#F49746] p-5 text-[#433730]">
+                    <div className="rounded-[24px] border-2 border-[#433730] shadow-[4px_4px_0_#433730] bg-linear-to-br from-[#F9CE82] via-[#F7B267] to-[#F49746] p-5 text-[#433730]">
                       <p className="text-xs font-bold opacity-85">累積總花費 (換算台幣)</p>
                       <p className="tot-font-hand text-3xl font-black mt-1 inline-block tot-highlight-yellow">
                         NT$ {settlement.totalTWD.toLocaleString()}
@@ -4258,10 +4329,29 @@ export default function App() {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#5C4C42] mb-1">預設記帳外幣</label>
-              <select
-                value={newProjForm.defaultCurrency}
-                onChange={(e) => setNewProjForm((p) => ({ ...p, defaultCurrency: e.target.value }))}
+             <div className="flex items-center justify-between mb-1">
+                                      <label className="block text-xs font-bold text-[#5C4C42]">預設記帳外幣</label>
+                                      <button
+                                            type="button"
+                                            onClick={() => {
+                                                 setCustomCurrOpen((v) => !v);
+                                                 setCustomCurrError('');
+                                            }}
+                                            className="text-[11px] font-bold text-[#B86A2A] hover:underline cursor-pointer"
+                                      >
+                                            {customCurrOpen ? '取消新增' : '＋ 自訂幣別'}
+                                      </button>
+                               </div>
+                               <select
+                                     value={newProjForm.defaultCurrency}
+                                     onChange={(e) => {
+                                          if (e.target.value === '__CUSTOM__') {
+                                              setCustomCurrOpen(true);
+                                              setCustomCurrError('');
+                                              return;
+                                           }
+                  setNewProjForm((p) => ({ ...p, defaultCurrency: e.target.value }));
+                }}
                 className="tot-input w-full px-3.5 py-2 text-sm"
               >
                 {Object.entries(CURRENCY_META).map(([code, meta]) => (
@@ -4269,7 +4359,73 @@ export default function App() {
                     {meta.label}
                   </option>
                 ))}
+                <option value="__CUSTOM__">＋ 新增自訂幣別...</option>
               </select>
+
+              {customCurrOpen && (
+                <div className="mt-2 p-3 rounded-2xl bg-[#FEF5DA] border-2 border-[#433730]/20 space-y-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      placeholder="代碼 (例: GBP)"
+                      value={customCurrForm.code}
+                      onChange={(e) => setCustomCurrForm((p) => ({ ...p, code: e.target.value.toUpperCase() }))}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddCustomCurrency(); } }}
+                      maxLength={5}
+                      className="tot-input w-full px-2.5 py-1.5 text-xs"
+                    />
+                    <input
+                      type="text"
+                      placeholder="名稱 (例: 英鎊)"
+                      value={customCurrForm.name}
+                      onChange={(e) => setCustomCurrForm((p) => ({ ...p, name: e.target.value }))}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddCustomCurrency(); } }}
+                      className="tot-input w-full px-2.5 py-1.5 text-xs"
+                    />
+                    <input
+                      type="text"
+                      placeholder="符號 (例: £)"
+                      value={customCurrForm.symbol}
+                      onChange={(e) => setCustomCurrForm((p) => ({ ...p, symbol: e.target.value }))}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddCustomCurrency(); } }}
+                      maxLength={4}
+                      className="tot-input w-full px-2.5 py-1.5 text-xs"
+                    />
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
+                      placeholder="匯率 (1外幣=?台幣)"
+                      value={customCurrForm.rate}
+                      onChange={(e) => setCustomCurrForm((p) => ({ ...p, rate: e.target.value }))}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddCustomCurrency(); } }}
+                      className="tot-input w-full px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                  {customCurrError && (
+                    <p className="text-[11px] font-bold text-rose-600">{customCurrError}</p>
+                  )}
+                  <div className="flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCustomCurrOpen(false);
+                        setCustomCurrError('');
+                      }}
+                      className="px-2.5 py-1 text-xs font-bold text-[#5C4C42] cursor-pointer"
+                    >
+                      取消
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleAddCustomCurrency}
+                      className="px-3 py-1 rounded-xl bg-[#433730] text-[#FFFEFA] text-xs font-bold cursor-pointer"
+                    >
+                      加入並選用
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div>
@@ -4277,16 +4433,17 @@ export default function App() {
               <div className="flex items-center gap-2.5 flex-wrap">
                 {COVER_THEMES.map((t) => (
                   <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => setNewProjForm((p) => ({ ...p, coverGradient: t.gradient }))}
-                    className={`w-10 h-8 rounded-xl bg-gradient-to-br ${t.gradient} tot-cover-texture border-2 border-[#433730] transition cursor-pointer ${
-                      newProjForm.coverGradient === t.gradient
-                        ? 'ring-2 ring-offset-2 ring-[#433730] scale-105'
-                        : 'opacity-85 hover:opacity-100'
-                    }`}
-                    title={t.label}
-                  />
+                                                  key={t.id}
+                     type="button"
+                                                  onClick={() => setNewProjForm((p) => ({ ...p, coverGradient: t.gradient }))}
+                                                  style={coverGradientStyle(t.gradient)}
+                                                  className={`w-10 h-8 rounded-xl bg-linear-to-br ${t.gradient} border-2 border-[#433730] transition cursor-pointer ${
+                                                      newProjForm.coverGradient === t.gradient
+                                                           ? 'ring-2 ring-offset-2 ring-[#433730] scale-105'
+                                                           : 'opacity-85 hover:opacity-100'
+                                                  }`}
+                                                  title={t.label}
+                                            />
                 ))}
               </div>
             </div>
