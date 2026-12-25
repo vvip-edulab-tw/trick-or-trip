@@ -1,1 +1,218 @@
-temp
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    
+    <filter id="crayon-line" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.065" numOctaves="3" seed="12" result="noise" />
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="4.5" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+
+    
+    <filter id="crayon-fill" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="4" seed="7" result="noise" />
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="6" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+
+    
+    <filter id="paper-grain" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" result="grain" />
+      <feColorMatrix type="matrix" values="
+        0 0 0 0 0.85
+        0 0 0 0 0.78
+        0 0 0 0 0.68
+        0 0 0 0.08 0" in="grain" result="coloredGrain" />
+      <feComposite in="coloredGrain" in2="SourceGraphic" operator="atop" />
+    </filter>
+  </defs>
+
+  
+  <g filter="url(#crayon-fill)">
+    <path d="M 205 32
+             C 295 28, 366 95, 368 192
+             C 371 292, 302 365, 198 368
+             C 96 370, 32 298, 35 198
+             C 38 102, 112 36, 205 32 Z" fill="#FFF6E5" filter="url(#paper-grain)" />
+  </g>
+
+  
+  <g filter="url(#crayon-line)" fill="none" stroke="#E2C799" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="18 10 6 12">
+    <path d="M 202 24 C 304 22, 376 96, 375 198 C 374 302, 298 375, 196 374 C 94 373, 24 298, 26 196 C 28 96, 102 26, 202 24 Z" />
+  </g>
+
+  
+  <g filter="url(#crayon-line)" stroke-linecap="round" stroke-linejoin="round">
+    
+    <path d="M 78 316 Q 145 310, 205 318 T 325 312" fill="none" stroke="#7E9162" stroke-width="5" />
+    
+    <path d="M 102 315 L 96 300 M 106 314 L 111 299" fill="none" stroke="#7E9162" stroke-width="3.2" />
+    <path d="M 282 314 L 278 302 M 287 314 L 294 303" fill="none" stroke="#7E9162" stroke-width="3.2" />
+
+    
+    <path d="M 92 104 L 97 116 L 110 117 L 100 125 L 103 137 L 92 130 L 81 136 L 84 124 L 75 116 L 87 115 Z" fill="#F4C95D" stroke="#4A352F" stroke-width="2.5" />
+
+    
+    <circle cx="242" cy="300" r="5" fill="#E6D5B8" stroke="#8C735B" stroke-width="2" />
+    <circle cx="256" cy="292" r="3" fill="#E6D5B8" stroke="#8C735B" stroke-width="2" />
+  </g>
+
+  
+  <g id="bindle-group">
+    
+    <g filter="url(#crayon-line)">
+      <path d="M 122 230 Q 210 185, 316 126" fill="none" stroke="#8C5A3C" stroke-width="8.5" stroke-linecap="round" />
+      <path d="M 122 230 Q 210 185, 316 126" fill="none" stroke="#4A352F" stroke-width="3" stroke-linecap="round" />
+      
+      <path d="M 304 132 L 315 116" fill="none" stroke="#4A352F" stroke-width="3.5" stroke-linecap="round" />
+    </g>
+
+    
+    <g filter="url(#crayon-fill)">
+      
+      <path d="M 290 144
+               C 265 152, 250 186, 260 212
+               C 272 236, 318 238, 330 210
+               C 340 186, 322 152, 298 144 Z" fill="#4F7996" />
+      
+      <path d="M 290 142 C 280 124, 292 114, 297 132 Z" fill="#4F7996" />
+      <path d="M 298 140 C 312 122, 326 130, 306 144 Z" fill="#4F7996" />
+      
+      <circle cx="277" cy="182" r="6" fill="#F7DF9C" />
+      <circle cx="305" cy="175" r="7" fill="#F7DF9C" />
+      <circle cx="292" cy="206" r="6.5" fill="#F7DF9C" />
+      <circle cx="318" cy="202" r="5" fill="#F7DF9C" />
+      <circle cx="272" cy="205" r="4.5" fill="#F7DF9C" />
+    </g>
+
+    
+    <g filter="url(#crayon-line)" fill="none" stroke="#3B2B26" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M 288 142
+               C 261 150, 248 184, 258 210
+               C 269 235, 316 238, 328 209
+               C 338 185, 320 150, 296 142" />
+      
+      <path d="M 288 141 C 276 123, 290 112, 296 132" />
+      <path d="M 296 139 C 312 120, 325 130, 304 143" />
+      <path d="M 284 143 Q 294 149, 303 142" stroke-width="4.5" />
+      
+      <path d="M 286 154 Q 280 166, 276 172" stroke-width="2.5" />
+      <path d="M 300 154 Q 308 164, 312 172" stroke-width="2.5" />
+    </g>
+  </g>
+
+  
+  <g id="quirky-pig">
+    
+    <g filter="url(#crayon-line)" fill="none" stroke="#4A352F" stroke-width="4" stroke-linecap="round">
+      <path d="M 225 248 C 248 248, 256 230, 242 226 C 231 223, 234 242, 255 236" />
+    </g>
+
+    
+    <g filter="url(#crayon-fill)">
+      <path d="M 192 272 L 210 296 L 224 290 L 208 266 Z" fill="#F2B3AD" />
+    </g>
+    <g filter="url(#crayon-line)" stroke="#4A352F" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M 193 272 L 210 295 L 222 288 L 208 267" fill="none" />
+      
+      <path d="M 210 295 L 217 302 L 225 294 L 222 288 Z" fill="#5E433A" />
+    </g>
+
+    
+    <g filter="url(#crayon-fill)">
+      <path d="M 148 274 L 138 304 L 154 307 L 166 276 Z" fill="#F2B3AD" />
+    </g>
+    <g filter="url(#crayon-line)" stroke="#4A352F" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M 148 274 L 138 303 L 153 306 L 164 276" fill="none" />
+      
+      <path d="M 138 303 L 135 311 L 144 309 L 151 312 L 153 306 Z" fill="#5E433A" />
+    </g>
+
+    
+    <g filter="url(#crayon-fill)">
+      
+      <path d="M 168 122
+               C 206 120, 224 152, 226 190
+               C 230 232, 224 278, 178 282
+               C 134 285, 118 250, 122 208
+               C 124 172, 134 125, 168 122 Z" fill="#F9C5BE" />
+
+      
+      <path d="M 192 214 C 212 222, 214 260, 186 272 C 170 278, 152 272, 148 262 C 172 264, 198 252, 192 214 Z" fill="#EEA39A" opacity="0.65" />
+
+      
+      <path d="M 140 138 C 118 126, 114 148, 132 156 Z" fill="#F5ABA2" />
+      <path d="M 192 128 C 202 102, 224 110, 210 138 Z" fill="#F5ABA2" />
+    </g>
+
+    
+    <g filter="url(#crayon-line)" fill="none" stroke="#4A352F" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round">
+      
+      <path d="M 164 119
+               C 202 117, 222 148, 224 188
+               C 228 232, 220 276, 174 280
+               C 130 283, 114 248, 118 205
+               C 120 170, 130 122, 164 119 Z" />
+      
+      <path d="M 136 135 C 113 123, 110 148, 129 155" />
+      
+      <path d="M 189 125 C 200 98, 222 108, 208 136" />
+      
+      <path d="M 204 238 L 214 232 M 202 248 L 215 242 M 196 258 L 210 253" stroke="#D98A82" stroke-width="2.6" />
+    </g>
+
+    
+    <g filter="url(#crayon-fill)">
+      <path d="M 122 204 Q 168 220, 218 198 L 222 212 Q 168 234, 120 217 Z" fill="#D95D48" />
+      
+      <path d="M 216 202 L 244 194 L 238 212 L 216 212 Z" fill="#C44B37" />
+    </g>
+    <g filter="url(#crayon-line)" fill="none" stroke="#4A352F" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M 120 204 Q 168 220, 219 198" />
+      <path d="M 119 216 Q 168 233, 220 211" />
+      <path d="M 218 201 L 244 194 L 238 211 L 218 211" />
+    </g>
+
+    
+    <g filter="url(#crayon-fill)">
+      <path d="M 156 226 C 142 222, 134 210, 146 206 C 158 202, 170 212, 168 224 Z" fill="#F9C5BE" />
+    </g>
+    <g filter="url(#crayon-line)" fill="none" stroke="#4A352F" stroke-width="3.6" stroke-linecap="round">
+      <path d="M 164 226 C 144 226, 133 212, 144 205 C 154 199, 166 208, 167 218" />
+    </g>
+
+    
+    
+    <g filter="url(#crayon-fill)" opacity="0.75">
+      <ellipse cx="124" cy="186" rx="10" ry="7" fill="#F2796E" transform="rotate(-12 124 186)" />
+      <ellipse cx="188" cy="184" rx="12" ry="8" fill="#F2796E" transform="rotate(8 188 184)" />
+    </g>
+
+    
+    <g filter="url(#crayon-line)">
+      
+      <circle cx="137" cy="154" r="4.5" fill="#3B2B26" />
+      
+      <circle cx="177" cy="155" r="10" fill="#FFFDF8" stroke="#3B2B26" stroke-width="3.2" />
+      <circle cx="174" cy="153" r="3.8" fill="#3B2B26" />
+      
+      <path d="M 130 142 Q 138 139, 144 143" fill="none" stroke="#3B2B26" stroke-width="2.6" stroke-linecap="round" />
+      <path d="M 169 138 Q 178 134, 187 140" fill="none" stroke="#3B2B26" stroke-width="2.6" stroke-linecap="round" />
+    </g>
+
+    
+    <g filter="url(#crayon-fill)">
+      <ellipse cx="148" cy="176" rx="22" ry="15" fill="#F2948E" transform="rotate(-7 148 176)" />
+    </g>
+    <g filter="url(#crayon-line)">
+      <ellipse cx="146" cy="174" rx="22" ry="15" fill="none" stroke="#4A352F" stroke-width="3.8" transform="rotate(-7 146 174)" />
+      
+      <ellipse cx="138" cy="175" rx="3.2" ry="5" fill="#4A352F" transform="rotate(-10 138 175)" />
+      <ellipse cx="152" cy="172" rx="4.2" ry="6" fill="#4A352F" transform="rotate(6 152 172)" />
+    </g>
+
+    
+    <g filter="url(#crayon-line)" stroke="#4A352F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M 142 197 Q 154 205, 166 196" fill="none" />
+      
+      <path d="M 157 199 L 160 206 L 163 197" fill="#FFFDF8" stroke-width="2.4" />
+    </g>
+  </g>
+</svg>
