@@ -65,7 +65,7 @@ import { auth, db, googleProvider, isFirebaseConfigured } from './firebase.js';
 import { compressAndUploadToCloudinary } from './cloudinary.js';
 
 // ============================================================================
-// Trick or Trip 糖果手帳塗鴉風：專屬樣式與可愛內嵌 SVG 插圖元件
+// Trick or TRIP 糖果手帳塗鴉風：專屬樣式與可愛內嵌 SVG 插圖元件
 // ============================================================================
 
 const CRAYON_THEME_CSS = `
@@ -351,7 +351,7 @@ const CRAYON_THEME_CSS = `
 `;
 
 /**
- * Trick or Trip 專屬手繪 SVG Logo：蠟筆小紙飛機＋旅人星星小糖果
+ * Trick or TRIP 專屬手繪 SVG Logo：蠟筆小紙飛機＋旅人星星小糖果
  */
 function TrickOrTripLogo({ size = 44 }) {
   return (
@@ -2966,7 +2966,7 @@ const openEditProjectModal = () => {
 );
 
   // ==========================================================================
-  // 頁面 1：多旅遊專案總覽大廳（Trick or Trip 糖果手帳書架）
+  // 頁面 1：多旅遊專案總覽大廳（Trick or TRIP 糖果手帳書架）
   // ==========================================================================
   const renderDashboard = () => (
     <div className="min-h-screen tot-paper-bg pb-16 overflow-x-clip">
@@ -2985,13 +2985,13 @@ const openEditProjectModal = () => {
           <div className="flex items-center gap-3.5">
             <img
               src={`${import.meta.env.BASE_URL}logo.svg`}
-              alt="Trick or Trip"
-              className="w-12 h-12 sm:w-14 sm:h-14 object-contain shrink-0 mix-blend-multiply"
+              alt="Trick or TRIP"
+              className="w-12 h-12 sm:w-14 sm:h-14 object-contain shrink-0 rounded-full"
             />
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="tot-font-hand text-3xl sm:text-[34px] font-black text-[#433730] leading-none tot-highlight-orange">
-                  Trick or Trip
+                  Trick or TRIP
                 </h1>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EFEAF9] border border-[#8D7BB8] text-[#53427E] text-[10px] font-bold">
                   <CrayonStarIcon className="w-3 h-3" color="#F6C453" /> 不給糖就去旅行！
@@ -3163,7 +3163,9 @@ const openEditProjectModal = () => {
   // ==========================================================================
   const renderViewerLinkGate = () => (
   <div className="min-h-screen tot-paper-bg flex flex-col pb-16 overflow-x-clip">
-    <div className="sticky top-0 z-40">{renderRoleSwitcherBar()}</div>
+    {currentUser.email && !isViewerPreview && (
+  <div className="sticky top-0 z-40">{renderRoleSwitcherBar()}</div>
+)}
 
     <header className="bg-[#FFFEFA]/92 backdrop-blur-sm border-b-2 border-[#433730]">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
@@ -3171,7 +3173,7 @@ const openEditProjectModal = () => {
           <TrickOrTripLogo size={40} />
           <div>
             <h1 className="tot-font-hand text-xl font-black text-[#433730] leading-none">
-              Trick or Trip
+              Trick or TRIP
             </h1>
             <p className="text-[11px] font-bold text-[#357E71] mt-0.5">分享行程明信片・免登入檢視</p>
           </div>
@@ -3313,7 +3315,7 @@ const openEditProjectModal = () => {
                     )}
                   </div>
                   <p className="tot-font-hand text-xs text-[#7A6A5F] truncate">
-                    {project.startDate} ~ {project.endDate}（{dur.days} 天 {dur.nights} 夜）· Trick or Trip
+                    {project.startDate} ~ {project.endDate}（{dur.days} 天 {dur.nights} 夜）· Trick or TRIP
                   </p>
                 </div>
               </div>
@@ -3360,7 +3362,7 @@ const openEditProjectModal = () => {
                   <>
                     <img
                       src={`${import.meta.env.BASE_URL}logo.svg`}
-                      alt="Trick or Trip"
+                      alt="Trick or TRIP"
                       className="w-10 h-10 sm:w-11 sm:h-11 object-contain shrink-0"
                     />
                   </>
