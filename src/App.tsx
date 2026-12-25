@@ -2983,7 +2983,11 @@ const openEditProjectModal = () => {
 
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-5 sm:py-7 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 relative z-10">
           <div className="flex items-center gap-3.5">
-            <TrickOrTripLogo size={50} />
+            <img
+              src={`${import.meta.env.BASE_URL}logo.svg`}
+              alt="Trick or Trip"
+              className="w-12 h-12 sm:w-14 sm:h-14 object-contain shrink-0 mix-blend-multiply"
+            />
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="tot-font-hand text-3xl sm:text-[34px] font-black text-[#433730] leading-none tot-highlight-orange">
@@ -3354,7 +3358,11 @@ const openEditProjectModal = () => {
                   </span>
                 ) : (
                   <>
-                    {/* 第 3 項：檢視者模式已移除「切換連結」與「編輯者登入」，之後新 SVG Logo 會放這裡（右上角） */}
+                    <img
+                      src={`${import.meta.env.BASE_URL}logo.svg`}
+                      alt="Trick or Trip"
+                      className="w-10 h-10 sm:w-11 sm:h-11 object-contain shrink-0"
+                    />
                   </>
                 )}
               </div>
