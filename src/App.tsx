@@ -567,31 +567,7 @@ function coverGradientStyle(grad) {
   if (from && via && to) {
     return { backgroundImage: `linear-gradient(135deg, ${from}, ${via}, ${to})` };
   }
-function parseIsoUtc(dateStr) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr || '');
-  if (!m) return null;
-  return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-}
 
-function calcTripDuration(startDate, endDate) {
-  const s = parseIsoUtc(startDate);
-  const e = parseIsoUtc(endDate);
-  if (s === null || e === null) return { valid: false, days: 0, nights: 0 };
-  const diff = Math.round((e - s) / 86400000);
-  if (diff < 0) return { valid: false, days: 0, nights: 0 };
-  return { valid: true, days: diff + 1, nights: diff };
-}
-
-function countDayEntries(dayObj) {
-  if (!dayObj || typeof dayObj !== 'object') return 0;
-  for (const key of ['items', 'activities', 'events', 'stops', 'schedule', 'plans', 'cards', 'entries']) {
-    if (Array.isArray(dayObj[key])) return dayObj[key].length;
-  }
-  for (const val of Object.values(dayObj)) {
-    if (Array.isArray(val) && val.length > 0) return val.length;
-  }
-  return 0;
-}
   if (from && to) {
     return { backgroundImage: `linear-gradient(135deg, ${from}, ${to})` };
   }
@@ -1443,6 +1419,31 @@ function createInitialProjects() {
 // 主應用程式元件
 // ============================================================================
 
+function parseIsoUtc(dateStr) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr || '');
+  if (!m) return null;
+  return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
+function calcTripDuration(startDate, endDate) {
+  const s = parseIsoUtc(startDate);
+  const e = parseIsoUtc(endDate);
+  if (s === null || e === null) return { valid: false, days: 0, nights: 0 };
+  const diff = Math.round((e - s) / 86400000);
+  if (diff < 0) return { valid: false, days: 0, nights: 0 };
+  return { valid: true, days: diff + 1, nights: diff };
+}
+
+function countDayEntries(dayObj) {
+  if (!dayObj || typeof dayObj !== 'object') return 0;
+  for (const key of ['items', 'activities', 'events', 'stops', 'schedule', 'plans', 'cards', 'entries']) {
+    if (Array.isArray(dayObj[key])) return dayObj[key].length;
+  }
+  for (const val of Object.values(dayObj)) {
+    if (Array.isArray(val) && val.length > 0) return val.length;
+  }
+  return 0;
+}
 export default function App() {
   // --------------------------------------------------------------------------
   // 1. Firebase 登入狀態與網址 ?trip= 參數解析
