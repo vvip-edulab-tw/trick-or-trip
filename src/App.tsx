@@ -2307,17 +2307,119 @@ const openEditProjectModal = () => {
     triggerToast(`已將 ${email} 加入編輯者白名單！`);
   };
 
+  const hasMemberExpenseRecords = (proj, memberName, conservativeFallback = false) => {
+    const expenses = [
+      ...(Array.isArray(proj?.expenses) ? proj.expenses : []),
+      ...(Array.isArray(proj?.receipts) ? proj.receipts : []),
+      ...(Array.isArray(proj?.bills) ? proj.bills : [])
+    ];
+    const target = String(memberName || '').trim();
+    if (!target) return false;
+
+    const payerKeys = ['paidBy', 'payer', 'paidByName', 'payerName'];
+    const splitArrayKeys = [
+      'splitBetween',
+      'splitWith',
+      'participants',
+      'members',
+      'splitMembers',
+      'debtors',
+      'beneficiaries',
+      'splitUsers',
+      'splits'
+    ];
+    const splitMapKeys = ['shares', 'splits', 'customSplits', 'splitAmounts'];
+
+    return expenses.some((exp) => {
+      if (!exp || typeof exp !== 'object') return false;
+
+      for (const key of payerKeys) {
+        const val = exp[key];
+        if (typeof val === 'string' && val.trim() === target) return true;
+        if (val && typeof val === 'object' && String(val.name || '').trim() === target) return true;
+      }
+
+      if (
+        conservativeFallback &&
+        (exp.splitMode === 'all' || exp.splitType === 'all' || exp.splitBetween === 'all' || exp.splitWith === 'all')
+      ) {
+        return true;
+      }
+
+      let foundSplitField = false;
+      for (const key of splitArrayKeys) {
+        const arr = exp[key];
+        if (Array.isArray(arr)) {
+          foundSplitField = true;
+          if (conservativeFallback && arr.some((item) => item === 'all' || item === 'ALL')) {
+            return true;
+          }
+          if (
+            arr.some((item) => {
+              if (typeof item === 'string') return item.trim() === target;
+              if (item && typeof item === 'object') return String(item.name || '').trim() === target;
+              return false;
+            })
+          ) {
+            return true;
+          }
+        }
+      }
+
+      for (const key of splitMapKeys) {
+        const obj = exp[key];
+        if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+          foundSplitField = true;
+          if (Object.prototype.hasOwnProperty.call(obj, target) && Number(obj[target]) > 0) {
+            return true;
+          }
+        }
+      }
+
+      if (conservativeFallback && !foundSplitField) return true;
+      return false;
+    });
+  };
+
   const handleRemoveEditor = async (email) => {
     if (!project || !isAdmin) return;
     const target = email.toLowerCase();
-    const nextEditors = project.allowedEditors.filter((ed) => ed.email.toLowerCase() !== target);
+    const ownerMail = (project.ownerEmail || '').toLowerCase();
+    const nextEditors = (project.allowedEditors || []).filter((ed) => ed.email.toLowerCase() !== target);
     const nextEmails = nextEditors.map((ed) => ed.email.toLowerCase());
-    await updateActiveProject((prev) => ({
-      ...prev,
-      allowedEditors: nextEditors,
-      allowedEditorEmails: nextEmails
-    }));
-    triggerToast('已移除編輯權限，對方將無法再看到此專案（歷史分帳紀錄仍保留）');
+
+    const matchedMember = (project.members || []).find(
+      (m) => (m.email || '').toLowerCase() === target
+    );
+    const hasRecords = matchedMember
+      ? hasMemberExpenseRecords(project, matchedMember.name, true)
+      : false;
+    const shouldAlsoRemoveMember =
+      Boolean(matchedMember) &&
+      !hasRecords &&
+      (!ownerMail || target !== ownerMail) &&
+      (project.members || []).length > 1;
+
+    await updateActiveProject((prev) => {
+      const prevMembers = Array.isArray(prev.members) ? prev.members : [];
+      const nextMembers = shouldAlsoRemoveMember
+        ? prevMembers.filter((m) => (m.email || '').toLowerCase() !== target)
+        : prevMembers;
+      return {
+        ...prev,
+        allowedEditors: nextEditors,
+        allowedEditorEmails: nextEmails,
+        members: nextMembers
+      };
+    });
+
+    if (shouldAlsoRemoveMember) {
+      triggerToast(`已移除編輯權限，因無分帳紀錄，已同步將「${matchedMember.name}」移出旅伴名單`);
+    } else if (matchedMember && hasRecords) {
+      triggerToast(`已移除編輯權限（為避免影響帳目，暫保留「${matchedMember.name}」於旅伴名單）`);
+    } else {
+      triggerToast('已移除編輯權限，對方將無法再看到此專案');
+    }
   };
 
   const handleTogglePublish = async () => {
@@ -2926,6 +3028,24 @@ const openEditProjectModal = () => {
     }));
     setNewMemberName('');
     triggerToast(`已將「${trimmed}」加入分帳旅伴名單！`);
+    };
+    const handleRemoveMember = async (memberName, hasTotals = false) => {
+      if (!project || !isAdmin) return;
+      if ((project.members || []).length <= 1) {
+        triggerToast('至少需要保留 1 位分帳旅伴', 'error');
+        return;
+      }
+      if (hasTotals || hasMemberExpenseRecords(project, memberName, false)) {
+        triggerToast(`「${memberName}」目前尚有分帳紀錄，請先刪除或修改相關帳目後再移除`, 'error');
+        return;
+      }
+      if (!window.confirm(`確定要將「${memberName}」從分帳旅伴名單移除嗎？`)) return;
+
+      await updateActiveProject((prev) => ({
+        ...prev,
+        members: (prev.members || []).filter((m) => m.name !== memberName)
+      }));
+      triggerToast(`已將「${memberName}」移出分帳旅伴名單`);
   };
   // ==========================================================================
   // UI 子區塊：頂部互動預覽身分切換列（濃縮可可手繪布條）
@@ -4142,19 +4262,48 @@ const openEditProjectModal = () => {
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 pt-3 border-t-2 border-dashed border-[#DFD1C0]">
                       {project.members.map((m) => {
                         const bal = settlement.balances[m.name] || 0;
+                        const paidTotal = settlement.paidTotals[m.name] || 0;
+                        const shareTotal = settlement.shareTotals[m.name] || 0;
+                        const hasTotals = paidTotal !== 0 || shareTotal !== 0;
+                        const ownerMail = (project.ownerEmail || (isAdmin ? currentUser.email : '') || '').toLowerCase();
+                        const isOwnerMember =
+                          Boolean(m.email && ownerMail) && m.email.toLowerCase() === ownerMail;
+                        const canDeleteMember =
+                          isAdmin && !isViewerPreview && !isOwnerMember && project.members.length > 1;
                         return (
                           <div
                             key={m.name}
                             className="p-3 rounded-2xl bg-[#FBF4E6] border-2 border-dashed border-[#C9B5A0] text-xs space-y-1"
                           >
-                            <div className="font-black text-[#433730] truncate">
-                              {m.avatar} {m.name}
+                            <div className="flex items-center justify-between gap-1">
+                              <div className="font-black text-[#433730] truncate min-w-0">
+                                {m.avatar} {m.name}
+                              </div>
+                              {canDeleteMember && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveMember(m.name, hasTotals)}
+                                  className={`shrink-0 p-1 rounded-lg transition cursor-pointer ${
+                                    hasTotals
+                                      ? 'text-[#C9B8A8] hover:text-[#8F7E70] hover:bg-[#EFE5D5]'
+                                      : 'text-[#9C8675] hover:text-rose-600 hover:bg-rose-50'
+                                  }`}
+                                  title={
+                                    hasTotals
+                                      ? '此旅伴尚有分帳紀錄，請先刪除相關帳目'
+                                      : `移除「${m.name}」`
+                                  }
+                                  aria-label={`移除旅伴 ${m.name}`}
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                </button>
+                              )}
                             </div>
                             <div className="text-[#6B5B50] font-medium">
-                              已付：<span className="tot-font-hand font-bold">NT$ {(settlement.paidTotals[m.name] || 0).toLocaleString()}</span>
+                              已付：<span className="tot-font-hand font-bold">NT$ {paidTotal.toLocaleString()}</span>
                             </div>
                             <div className="text-[#6B5B50] font-medium">
-                              應攤：<span className="tot-font-hand font-bold">NT$ {(settlement.shareTotals[m.name] || 0).toLocaleString()}</span>
+                              應攤：<span className="tot-font-hand font-bold">NT$ {shareTotal.toLocaleString()}</span>
                             </div>
                             <div
                               className={`font-black ${
