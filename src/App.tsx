@@ -2108,6 +2108,137 @@ export default function App() {
     syncTripQueryParam(proj.id);
   };
 
+const openEditProjectModal = () => {
+    if (!project) return;
+    setEditProjForm({
+      title: project.title || '',
+      description: project.description || '',
+      startDate: project.startDate || '',
+      endDate: project.endDate || '',
+      defaultCurrency: project.defaultCurrency || 'TWD',
+      coverGradient: project.coverGradient || COVER_THEMES[0].gradient,
+      coverEmoji: project.coverEmoji || '✈️'
+    });
+    setConfirmTrimOverflow(false);
+    setEditCustomCurrOpen(false);
+    setEditCustomCurrForm({ code: '', name: '', symbol: '', rate: '' });
+    setEditCustomCurrError('');
+    setShowEditProjModal(true);
+  };
+
+  const handleAddEditCustomCurrency = () => {
+    const code = editCustomCurrForm.code.trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
+    const name = editCustomCurrForm.name.trim() || code;
+    const symbol = editCustomCurrForm.symbol.trim() || code;
+    const rate = Number(editCustomCurrForm.rate);
+
+    if (code.length < 2) {
+      setEditCustomCurrError('請輸入 2～5 碼英文幣別代碼（例如 GBP、SGD）');
+      return;
+    }
+    if (!Number.isFinite(rate) || rate <= 0) {
+      setEditCustomCurrError('請輸入大於 0 的預設匯率（1 外幣 = 幾台幣）');
+      return;
+    }
+
+    const entry = { symbol, label: `${name} (${code})`, defaultRate: rate };
+    CURRENCY_META[code] = entry;
+
+    const saved = { ...loadCustomCurrencies(), [code]: entry };
+    try {
+      localStorage.setItem(CUSTOM_CURRENCIES_KEY, JSON.stringify(saved));
+    } catch {
+      // 忽略無痕視窗或儲存空間限制
+    }
+
+    setEditProjForm((p) => ({ ...p, defaultCurrency: code }));
+    setEditCustomCurrForm({ code: '', name: '', symbol: '', rate: '' });
+    setEditCustomCurrError('');
+    setEditCustomCurrOpen(false);
+  };
+
+  const handleSaveProjectEdit = async (e) => {
+    e.preventDefault();
+    const projectDocId = project?.id || project?.shareToken;
+    if (!db || !isAdmin || !projectDocId) return;
+    if (!editProjForm.title.trim()) {
+      triggerToast('請輸入旅遊專案名稱', 'error');
+      return;
+    }
+
+    const editProjDuration = calcTripDuration(editProjForm.startDate, editProjForm.endDate);
+    if (!editProjDuration.valid) {
+      triggerToast('回程日期不可早於出發日期', 'error');
+      return;
+    }
+
+    const editOldDays = Array.isArray(project.itinerary) ? project.itinerary : [];
+    const editOverflowDays =
+      editProjDuration.days < editOldDays.length
+        ? editOldDays
+            .slice(editProjDuration.days)
+            .map((dayObj, offset) => ({
+              dayNum: editProjDuration.days + offset + 1,
+              count: countDayEntries(dayObj)
+            }))
+            .filter((d) => d.count > 0)
+        : [];
+
+    if (editOverflowDays.length > 0 && !confirmTrimOverflow) {
+      triggerToast('請先勾選確認日期縮短的提醒', 'error');
+      return;
+    }
+
+    const datesChanged =
+      editProjForm.startDate !== project.startDate ||
+      editProjForm.endDate !== project.endDate;
+
+    let nextItinerary = editOldDays;
+    if (datesChanged) {
+      const generated = generateItineraryDays(editProjForm.startDate, editProjForm.endDate);
+      nextItinerary = generated.map((genDay, idx) => {
+        const oldDay = editOldDays[idx];
+        if (!oldDay) return genDay;
+        const updated = { ...oldDay };
+        for (const dateKey of ['date', 'dateStr', 'weekday', 'dayOfWeek', 'dayNumber', 'day', 'dayIndex']) {
+          if (dateKey in genDay) {
+            updated[dateKey] = genDay[dateKey];
+          }
+        }
+        return updated;
+      });
+    }
+
+    const nextExchangeRates = { ...(project.exchangeRates || {}) };
+    const chosenCode = editProjForm.defaultCurrency;
+    if (nextExchangeRates[chosenCode] === undefined && CURRENCY_META[chosenCode]) {
+      nextExchangeRates[chosenCode] = CURRENCY_META[chosenCode].defaultRate ?? 1;
+    }
+
+    const updates = {
+      title: editProjForm.title.trim(),
+      description: editProjForm.description.trim() || '一起討論行程、記帳與分享旅遊靈感！',
+      startDate: editProjForm.startDate,
+      endDate: editProjForm.endDate,
+      defaultCurrency: chosenCode,
+      exchangeRates: nextExchangeRates,
+      coverGradient: editProjForm.coverGradient,
+      coverEmoji: editProjForm.coverEmoji,
+      ...(datesChanged ? { itinerary: nextItinerary } : {})
+    };
+
+    setIsSavingEditProj(true);
+    try {
+      await updateDoc(doc(db, 'projects', projectDocId), updates);
+      triggerToast('專案基本資料已更新！', 'success');
+      setShowEditProjModal(false);
+    } catch (err) {
+      triggerToast(mapFirebaseError(err), 'error');
+    } finally {
+      setIsSavingEditProj(false);
+    }
+  };
+
   const handleDeleteProject = (proj) => {
     if (!db || !proj?.id) return;
     setConfirmState({
@@ -3186,6 +3317,18 @@ export default function App() {
                 {isAdmin && !isViewerPreview ? (
                   <>
                     {/* 第 1 項：補上函式後，會在這裡加入「編輯資料」按鈕 */}
+                     <button
+                      type="button"
+                      onClick={openEditProjectModal}
+                      className="tot-btn tot-btn-cream inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer"
+                      title="編輯專案基本資料"
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4 shrink-0" aria-hidden="true">
+                        <path d="M12 20h9" />
+                        <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z" />
+                      </svg>
+                      <span className="hidden sm:inline">編輯資料</span>
+                    </button>
                     <button
                       type="button"
                       onClick={handleEnterViewerPreview}
@@ -4525,6 +4668,318 @@ export default function App() {
       {/* --------------------------------------------------------------------
           彈窗 2：管理員設定、編輯者 Gmail 白名單與上鎖發佈
       -------------------------------------------------------------------- */}
+      {showEditProjModal && project && (() => {
+        const editProjDuration = calcTripDuration(editProjForm.startDate, editProjForm.endDate);
+        const editOldDays = Array.isArray(project.itinerary) ? project.itinerary : [];
+        const editOverflowDays =
+          editProjDuration.valid && editProjDuration.days < editOldDays.length
+            ? editOldDays
+                .slice(editProjDuration.days)
+                .map((dayObj, offset) => ({
+                  dayNum: editProjDuration.days + offset + 1,
+                  date: dayObj?.date || '',
+                  count: countDayEntries(dayObj)
+                }))
+                .filter((d) => d.count > 0)
+            : [];
+        const editShortenedCount =
+          editProjDuration.valid && editProjDuration.days < editOldDays.length
+            ? editOldDays.length - editProjDuration.days
+            : 0;
+
+        return (
+          <div
+            className="fixed inset-0 z-50 bg-[#433730]/45 backdrop-blur-[2px] flex items-center justify-center p-4"
+            onClick={() => !isSavingEditProj && setShowEditProjModal(false)}
+          >
+            <div
+              className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-[#FFFEFA] border-2 border-[#433730] rounded-3xl shadow-[5px_5px_0_#433730] p-5 sm:p-6"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between gap-2 pb-3 mb-4 border-b-2 border-dashed border-[#D5C4B1]">
+                <h2 className="text-base sm:text-lg font-black text-[#433730]">編輯手帳基本資料</h2>
+                <button
+                  type="button"
+                  onClick={() => setShowEditProjModal(false)}
+                  disabled={isSavingEditProj}
+                  className="tot-btn tot-btn-cream p-1.5 rounded-xl cursor-pointer disabled:opacity-50"
+                  aria-label="關閉"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <form onSubmit={handleSaveProjectEdit} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-bold text-[#5C4C42] mb-1">手帳名稱 *</label>
+                  <input
+                    type="text"
+                    required
+                    value={editProjForm.title}
+                    onChange={(e) => setEditProjForm((p) => ({ ...p, title: e.target.value }))}
+                    className="tot-input w-full px-3.5 py-2 text-sm"
+                    placeholder="例如：2027 東京賞櫻之旅"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-[#5C4C42] mb-1">手帳簡介</label>
+                  <textarea
+                    rows={2}
+                    value={editProjForm.description}
+                    onChange={(e) => setEditProjForm((p) => ({ ...p, description: e.target.value }))}
+                    className="tot-input w-full px-3.5 py-2 text-sm resize-none"
+                    placeholder="一起討論行程、記帳與分享旅遊靈感！"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-[#5C4C42] mb-1">出發日期 *</label>
+                    <input
+                      type="date"
+                      required
+                      value={editProjForm.startDate}
+                      onChange={(e) => {
+                        setEditProjForm((p) => ({ ...p, startDate: e.target.value }));
+                        setConfirmTrimOverflow(false);
+                      }}
+                      className="tot-input w-full px-3.5 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-[#5C4C42] mb-1">回程日期 *</label>
+                    <input
+                      type="date"
+                      required
+                      value={editProjForm.endDate}
+                      onChange={(e) => {
+                        setEditProjForm((p) => ({ ...p, endDate: e.target.value }));
+                        setConfirmTrimOverflow(false);
+                      }}
+                      className="tot-input w-full px-3.5 py-2 text-sm"
+                    />
+                  </div>
+                </div>
+
+                {editProjDuration.valid ? (
+                  <div className="px-3 py-2 rounded-2xl bg-[#FEF5DA] border border-[#E5B63A] text-xs font-bold text-[#6E4D08]">
+                    共 {editProjDuration.days} 天 {editProjDuration.nights} 夜
+                    {editProjForm.startDate !== project.startDate || editProjForm.endDate !== project.endDate
+                      ? editOldDays.length > 0
+                        ? `（儲存後將同步更新每日日期，原本第 1～${Math.min(editProjDuration.days, editOldDays.length)} 天的行程會保留）`
+                        : '（儲存後將同步更新每日日期）'
+                      : ''}
+                  </div>
+                ) : (
+                  <div className="px-3 py-2 rounded-2xl bg-rose-50 border border-rose-300 text-xs font-bold text-rose-700">
+                    回程日期不可早於出發日期
+                  </div>
+                )}
+
+                {editOverflowDays.length > 0 && (
+                  <div className="p-3 rounded-2xl bg-rose-50 border-2 border-rose-300 space-y-2 text-xs text-rose-800">
+                    <p className="font-black">
+                      ⚠️ 提醒：縮短日期後，以下超出範圍的已排行程將會被移除：
+                    </p>
+                    <p className="font-bold">
+                      {editOverflowDays
+                        .map((d) => `第 ${d.dayNum} 天${d.date ? `（${d.date}）` : ''}：${d.count} 筆`)
+                        .join('、')}
+                    </p>
+                    <p className="text-[11px] text-rose-700 leading-relaxed">
+                      建議先關閉視窗，把這些行程搬移到較早的天數再縮短日期，以避免誤刪。
+                    </p>
+                    <label className="flex items-start gap-2 pt-1 font-bold cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={confirmTrimOverflow}
+                        onChange={(e) => setConfirmTrimOverflow(e.target.checked)}
+                        className="mt-0.5 accent-rose-600 cursor-pointer"
+                      />
+                      <span>我已知悉，儲存時確定要移除上述超出日期的行程</span>
+                    </label>
+                  </div>
+                )}
+
+                {editOverflowDays.length === 0 && editShortenedCount > 0 && (
+                  <div className="px-3 py-2 rounded-2xl bg-[#E4F5F1] border border-[#4EA898] text-xs font-bold text-[#286357]">
+                    天數將從 {editOldDays.length} 天縮短為 {editProjDuration.days} 天（被縮短的 {editShortenedCount} 天目前沒有已排行程，可放心儲存）。
+                  </div>
+                )}
+
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-bold text-[#5C4C42]">預設記帳外幣</label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditCustomCurrOpen((v) => !v);
+                        setEditCustomCurrError('');
+                      }}
+                      className="text-[11px] font-bold text-[#B86A2A] hover:underline cursor-pointer"
+                    >
+                      {editCustomCurrOpen ? '取消新增' : '＋ 自訂幣別'}
+                    </button>
+                  </div>
+                  <select
+                    value={editProjForm.defaultCurrency}
+                    onChange={(e) => {
+                      if (e.target.value === '__CUSTOM__') {
+                        setEditCustomCurrOpen(true);
+                        setEditCustomCurrError('');
+                        return;
+                      }
+                      setEditProjForm((p) => ({ ...p, defaultCurrency: e.target.value }));
+                    }}
+                    className="tot-input w-full px-3.5 py-2 text-sm"
+                  >
+                    {!CURRENCY_META[editProjForm.defaultCurrency] && editProjForm.defaultCurrency && (
+                      <option value={editProjForm.defaultCurrency}>
+                        {editProjForm.defaultCurrency}（目前專案幣別）
+                      </option>
+                    )}
+                    {Object.entries(CURRENCY_META).map(([code, meta]) => (
+                      <option key={code} value={code}>
+                        {meta.label}
+                      </option>
+                    ))}
+                    <option value="__CUSTOM__">＋ 新增自訂幣別...</option>
+                  </select>
+
+                  {editCustomCurrOpen && (
+                    <div className="mt-2 p-3 rounded-2xl bg-[#FEF5DA] border-2 border-[#433730]/20 space-y-2">
+                      <div className="grid grid-cols-2 gap-2">
+                        <input
+                          type="text"
+                          placeholder="代碼 (例: GBP)"
+                          value={editCustomCurrForm.code}
+                          onChange={(e) => setEditCustomCurrForm((p) => ({ ...p, code: e.target.value.toUpperCase() }))}
+                          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddEditCustomCurrency(); } }}
+                          maxLength={5}
+                          className="tot-input w-full px-2.5 py-1.5 text-xs"
+                        />
+                        <input
+                          type="text"
+                          placeholder="名稱 (例: 英鎊)"
+                          value={editCustomCurrForm.name}
+                          onChange={(e) => setEditCustomCurrForm((p) => ({ ...p, name: e.target.value }))}
+                          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddEditCustomCurrency(); } }}
+                          className="tot-input w-full px-2.5 py-1.5 text-xs"
+                        />
+                        <input
+                          type="text"
+                          placeholder="符號 (例: £)"
+                          value={editCustomCurrForm.symbol}
+                          onChange={(e) => setEditCustomCurrForm((p) => ({ ...p, symbol: e.target.value }))}
+                          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddEditCustomCurrency(); } }}
+                          maxLength={4}
+                          className="tot-input w-full px-2.5 py-1.5 text-xs"
+                        />
+                        <input
+                          type="number"
+                          step="any"
+                          min="0"
+                          placeholder="匯率 (1外幣=?台幣)"
+                          value={editCustomCurrForm.rate}
+                          onChange={(e) => setEditCustomCurrForm((p) => ({ ...p, rate: e.target.value }))}
+                          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddEditCustomCurrency(); } }}
+                          className="tot-input w-full px-2.5 py-1.5 text-xs"
+                        />
+                      </div>
+                      {editCustomCurrError && (
+                        <p className="text-[11px] font-bold text-rose-600">{editCustomCurrError}</p>
+                      )}
+                      <div className="flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditCustomCurrOpen(false);
+                            setEditCustomCurrError('');
+                          }}
+                          className="px-2.5 py-1 text-xs font-bold text-[#5C4C42] cursor-pointer"
+                        >
+                          取消
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleAddEditCustomCurrency}
+                          className="px-3 py-1 rounded-xl bg-[#433730] text-[#FFFEFA] text-xs font-bold cursor-pointer"
+                        >
+                          加入並選用
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-[#5C4C42] mb-1.5">封面蠟筆色系</label>
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    {COVER_THEMES.map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setEditProjForm((p) => ({ ...p, coverGradient: t.gradient }))}
+                        style={coverGradientStyle(t.gradient)}
+                        className={`w-10 h-8 rounded-xl bg-linear-to-br ${t.gradient} border-2 border-[#433730] transition cursor-pointer ${
+                          editProjForm.coverGradient === t.gradient
+                            ? 'ring-2 ring-offset-2 ring-[#433730] scale-105'
+                            : 'opacity-85 hover:opacity-100'
+                        }`}
+                        title={t.label}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-[#5C4C42] mb-1.5">封面小貼紙</label>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {COVER_EMOJIS.map((em) => (
+                      <button
+                        key={em}
+                        type="button"
+                        onClick={() => setEditProjForm((p) => ({ ...p, coverEmoji: em }))}
+                        className={`w-9 h-9 rounded-xl text-lg flex items-center justify-center border-2 transition cursor-pointer ${
+                          editProjForm.coverEmoji === em
+                            ? 'border-[#433730] bg-[#FEF5DA] shadow-[2px_2px_0_#433730]'
+                            : 'border-[#D5C4B1] bg-[#FFFEFA] hover:border-[#433730]'
+                        }`}
+                      >
+                        {em}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowEditProjModal(false)}
+                    disabled={isSavingEditProj}
+                    className="tot-btn tot-btn-cream px-4 py-2 rounded-2xl text-sm font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    取消
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={
+                      isSavingEditProj ||
+                      !editProjDuration.valid ||
+                      (editOverflowDays.length > 0 && !confirmTrimOverflow)
+                    }
+                    className="tot-btn tot-btn-primary px-5 py-2 rounded-2xl text-sm font-black cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {isSavingEditProj ? '儲存中...' : '儲存修改'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        );
+      })()}
+
       {showAdminModal && project && isRealAdmin && (
         <div className="fixed inset-0 z-50 bg-[#433730]/45 backdrop-blur-[2px] flex items-center justify-center p-4">
           <div className="tot-card max-w-lg w-full p-6 relative space-y-5 max-h-[90vh] overflow-y-auto">
