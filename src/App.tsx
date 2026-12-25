@@ -2984,7 +2984,7 @@ const openEditProjectModal = () => {
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-5 sm:py-7 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 relative z-10">
           <div className="flex items-center gap-3.5">
             <img
-              src={`${import.meta.env.BASE_URL}logo.svg`}
+              src={`${import.meta.env.BASE_URL}logo.png`}
               alt="Trick or TRIP"
               className="w-12 h-12 sm:w-14 sm:h-14 object-contain shrink-0 rounded-full"
             />
@@ -3361,7 +3361,7 @@ const openEditProjectModal = () => {
                 ) : (
                   <>
                     <img
-                      src={`${import.meta.env.BASE_URL}logo.svg`}
+                      src={`${import.meta.env.BASE_URL}logo.png`}
                       alt="Trick or TRIP"
                       className="w-10 h-10 sm:w-11 sm:h-11 object-contain shrink-0"
                     />
