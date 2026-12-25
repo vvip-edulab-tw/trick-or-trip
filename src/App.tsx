@@ -2930,40 +2930,31 @@ const openEditProjectModal = () => {
   // ==========================================================================
   // UI 子區塊：頂部互動預覽身分切換列（濃縮可可手繪布條）
   // ==========================================================================
-  const renderRoleSwitcherBar = () => (
-  <div className="bg-[#433730] text-[#FBF4E6] text-xs py-2 px-3 sm:px-4 border-b-2 border-dashed border-[#6F5C50]">
-    <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
-      <div className="flex items-center gap-2">
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#82CEC0] text-[#433730] font-bold border border-[#433730] shadow-[1px_1px_0_#29201B]">
-          <Sparkles className="w-3 h-3" /> 雲端即時同步版
-        </span>
-        <span className="text-[#E9DFCE] hidden sm:inline">
-          {isGuestMode ? '目前為免登入檢視狀態' : `已登入：${currentUser.email}`}
-        </span>
+  const renderRoleSwitcherBar = () => {
+    if (isGuestMode || isViewerPreview || !currentUser.email) return null;
+    return (
+      <div className="bg-[#433730] text-[#FBF4E6] text-xs py-2 px-3 sm:px-4 border-b-2 border-dashed border-[#6F5C50]">
+        <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#82CEC0] text-[#433730] font-bold border border-[#433730] shadow-[1px_1px_0_#29201B]">
+              <Sparkles className="w-3 h-3" /> 雲端即時同步版
+            </span>
+            <span className="text-[#E9DFCE] hidden sm:inline">
+              已登入：{currentUser.email}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#57483F] hover:bg-[#66554B] text-[#F1E6D6] border border-[#6D5B50] font-bold cursor-pointer"
+          >
+            <LogOut className="w-3 h-3" /> 登出
+          </button>
+        </div>
       </div>
-      {isGuestMode ? (
-        <button
-          type="button"
-          onClick={() => {
-            setLoginTargetProject(project);
-            setShowLoginModal(true);
-          }}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F6C453] text-[#433730] border border-[#433730] font-bold cursor-pointer"
-        >
-          <LogIn className="w-3 h-3" /> Google 登入
-        </button>
-      ) : (
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#57483F] hover:bg-[#66554B] text-[#F1E6D6] border border-[#6D5B50] font-bold cursor-pointer"
-        >
-          <LogOut className="w-3 h-3" /> 登出
-        </button>
-      )}
-    </div>
-  </div>
-);
+    );
+  };
+
 
   // ==========================================================================
   // 頁面 1：多旅遊專案總覽大廳（Trick or TRIP 糖果手帳書架）
