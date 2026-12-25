@@ -3163,8 +3163,8 @@ const openEditProjectModal = () => {
   // ==========================================================================
   const renderViewerLinkGate = () => (
   <div className="min-h-screen tot-paper-bg flex flex-col pb-16 overflow-x-clip">
-    {currentUser.email && !isViewerPreview && (
-  <div className="sticky top-0 z-40">{renderRoleSwitcherBar()}</div>
+  {currentUser.email && !isViewerPreview && (
+  {currentUser.email && !isViewerPreview && (<div className="sticky top-0 z-40">{renderRoleSwitcherBar()}</div>)}
 )}
 
     <header className="bg-[#FFFEFA]/92 backdrop-blur-sm border-b-2 border-[#433730]">
