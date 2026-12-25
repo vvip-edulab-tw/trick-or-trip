@@ -461,16 +461,27 @@ function CrayonPlaneDoodle({ className = 'w-14 h-14' }) {
  */
 function CrayonCandyDoodle({ className = 'w-12 h-12' }) {
   return (
-    <svg viewBox="0 0 60 60" className={className} fill="none" aria-hidden="true">
-      <g transform="translate(30 30) rotate(-18)">
-        <path d="M-23 -9 L-12 0 L-23 9 L-19 0 Z" fill="#F6C453" stroke="#433730" strokeWidth="2.2" strokeLinejoin="round" />
-        <path d="M23 -9 L12 0 L23 9 L19 0 Z" fill="#F6C453" stroke="#433730" strokeWidth="2.2" strokeLinejoin="round" />
-        <ellipse cx="0" cy="0" rx="14" ry="10.5" fill="#F49746" stroke="#433730" strokeWidth="2.4" />
-        <path d="M-6 -9.5 Q-3 0 -6 9.5" stroke="#FEF5DA" strokeWidth="2.6" strokeLinecap="round" />
-        <path d="M4 -10 Q7 0 4 10" stroke="#FEF5DA" strokeWidth="2.6" strokeLinecap="round" />
-      </g>
-    </svg>
-  );
+    <svg viewBox="0 0 64 64" className="w-16 h-16 mx-auto" aria-hidden="true">
+      <path
+        d="M24 38 C24 34 19 30 19 23 A13 13 0 1 1 45 23 C45 30 40 34 40 38 Z"
+        fill="#FEF5DA"
+        stroke="#433730"
+        strokeWidth="3"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M28 28 Q32 22 36 28"
+        fill="none"
+        stroke="#F28C38"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+      />
+      <rect x="25" y="40" width="14" height="6" rx="2" fill="#F6B668" stroke="#433730" strokeWidth="2.5" />
+      <path d="M27.5 49 H36.5" stroke="#433730" strokeWidth="3" strokeLinecap="round" />
+      <line x1="32" y1="3.5" x2="32" y2="6.5" stroke="#F28C38" strokeWidth="2.8" strokeLinecap="round" />
+      <line x1="16" y1="10" x2="18.5" y2="12" stroke="#F28C38" strokeWidth="2.8" strokeLinecap="round" />
+      <line x1="48" y1="10" x2="45.5" y2="12" stroke="#F28C38" strokeWidth="2.8" strokeLinecap="round" />
+   </svg>  );
 }
 
 /**
@@ -556,6 +567,31 @@ function coverGradientStyle(grad) {
   if (from && via && to) {
     return { backgroundImage: `linear-gradient(135deg, ${from}, ${via}, ${to})` };
   }
+function parseIsoUtc(dateStr) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr || '');
+  if (!m) return null;
+  return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
+function calcTripDuration(startDate, endDate) {
+  const s = parseIsoUtc(startDate);
+  const e = parseIsoUtc(endDate);
+  if (s === null || e === null) return { valid: false, days: 0, nights: 0 };
+  const diff = Math.round((e - s) / 86400000);
+  if (diff < 0) return { valid: false, days: 0, nights: 0 };
+  return { valid: true, days: diff + 1, nights: diff };
+}
+
+function countDayEntries(dayObj) {
+  if (!dayObj || typeof dayObj !== 'object') return 0;
+  for (const key of ['items', 'activities', 'events', 'stops', 'schedule', 'plans', 'cards', 'entries']) {
+    if (Array.isArray(dayObj[key])) return dayObj[key].length;
+  }
+  for (const val of Object.values(dayObj)) {
+    if (Array.isArray(val) && val.length > 0) return val.length;
+  }
+  return 0;
+}
   if (from && to) {
     return { backgroundImage: `linear-gradient(135deg, ${from}, ${to})` };
   }
@@ -1912,6 +1948,27 @@ export default function App() {
     rate: ''
   });
   const [customCurrError, setCustomCurrError] = useState('');
+  const [showEditProjModal, setShowEditProjModal] = useState(false);
+  const [editProjForm, setEditProjForm] = useState({
+    title: '',
+    description: '',
+    startDate: '',
+    endDate: '',
+    defaultCurrency: 'JPY',
+    coverGradient: COVER_THEMES[0].gradient,
+    coverEmoji: '✈️'
+  });
+  const [isSavingEditProj, setIsSavingEditProj] = useState(false);
+  const [confirmTrimOverflow, setConfirmTrimOverflow] = useState(false);
+  const [editCustomCurrOpen, setEditCustomCurrOpen] = useState(false);
+  const [editCustomCurrForm, setEditCustomCurrForm] = useState({
+    code: '',
+    name: '',
+    symbol: '',
+    rate: ''
+  });
+  const [editCustomCurrError, setEditCustomCurrError] = useState('');
+
 
   const handleAddCustomCurrency = () => {
     const code = customCurrForm.code.trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
@@ -1983,7 +2040,9 @@ export default function App() {
       startDate: newProjForm.startDate,
       endDate: newProjForm.endDate,
       defaultCurrency: newProjForm.defaultCurrency,
-      exchangeRates: { TWD: 1, JPY: 0.215, KRW: 0.0235, USD: 32.0, EUR: 34.8, THB: 0.92 },
+      exchangeRates: Object.fromEntries(
+        Object.entries(CURRENCY_META).map(([k, v]) => [k, v.defaultRate])
+      ),
       coverGradient: newProjForm.coverGradient,
       coverEmoji: newProjForm.coverEmoji,
       status: 'planning',
@@ -3096,23 +3155,26 @@ export default function App() {
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <h1 className="text-sm sm:text-base font-black text-[#433730] truncate">{project.title}</h1>
-                    <span
-                      className={`hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 border-2 ${
-                        isPublished
-                          ? 'bg-[#E1F4EE] text-[#286357] border-[#4EA898]'
-                          : 'bg-[#FEF5DA] text-[#855B0A] border-[#E5B63A]'
-                      }`}
-                    >
-                      {isPublished ? (
-                        <>
-                          <Lock className="w-3 h-3" /> 已發佈
-                        </>
-                      ) : (
-                        <>
-                          <Unlock className="w-3 h-3" /> 規劃中
-                        </>
-                      )}
-                    </span>
+                    {/* 只在編輯者／管理員模式顯示「已發佈／規劃中」標籤 */}
+                    {isEditorOrAdmin && !isViewerPreview && (
+                      <span
+                        className={`hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 border-2 ${
+                          isPublished
+                            ? 'bg-[#E1F4EE] text-[#286357] border-[#4EA898]'
+                            : 'bg-[#FEF5DA] text-[#855B0A] border-[#E5B63A]'
+                        }`}
+                      >
+                        {isPublished ? (
+                          <>
+                            <Lock className="w-3 h-3" /> 已發佈
+                          </>
+                        ) : (
+                          <>
+                            <Unlock className="w-3 h-3" /> 規劃中
+                          </>
+                        )}
+                      </span>
+                    )}
                   </div>
                   <p className="tot-font-hand text-xs text-[#7A6A5F] truncate">
                     {project.startDate} ~ {project.endDate}（{dur.days} 天 {dur.nights} 夜）· Trick or Trip
@@ -3121,8 +3183,9 @@ export default function App() {
               </div>
 
               <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                {isAdmin ? (
+                {isAdmin && !isViewerPreview ? (
                   <>
+                    {/* 第 1 項：補上函式後，會在這裡加入「編輯資料」按鈕 */}
                     <button
                       type="button"
                       onClick={handleEnterViewerPreview}
@@ -3141,44 +3204,24 @@ export default function App() {
                       <span className="hidden sm:inline">管理與發佈</span>
                     </button>
                   </>
-                ) : isEditorOrAdmin ? (
+                ) : isEditorOrAdmin && !isViewerPreview ? (
                   <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#EFEAF9] text-[#53427E] text-xs font-bold border-2 border-[#8D7BB8]">
                     {currentUser.avatar} 編輯者
                   </span>
                 ) : (
                   <>
-                    {isGuestMode && activeShareProjectId && (
-                      <button
-                        type="button"
-                        onClick={handleClearShareLink}
-                        className="tot-btn tot-btn-cream hidden sm:inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-bold cursor-pointer"
-                      >
-                        切換連結
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setLoginTargetProject(project);
-                        setShowLoginModal(true);
-                      }}
-                      className="tot-btn tot-btn-primary inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer"
-                    >
-                      <LogIn className="w-3.5 h-3.5" /> 編輯者登入
-                    </button>
+                    {/* 第 3 項：檢視者模式已移除「切換連結」與「編輯者登入」，之後新 SVG Logo 會放這裡（右上角） */}
                   </>
                 )}
               </div>
             </div>
 
-            {/* 狀態小便條 */}
-            {(isPublished || isViewerPreview) && (
+            {/* 狀態小便條：只在編輯者／管理員模式顯示 */}
+            {isPublished && isEditorOrAdmin && !isViewerPreview && (
               <div className="bg-[#E4F5F1] border-t-2 border-dashed border-[#4EA898] px-4 py-1.5 text-center text-xs font-bold text-[#286357] flex items-center justify-center gap-2 flex-wrap">
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#357E71]" />
                 <span>
-                  {isEditorOrAdmin
-                    ? '行程已蓋章發佈囉！你還是可以在「記帳分帳」繼續新增旅途現場的小收據～'
-                    : '這是免登入檢視者專用的唯讀旅遊手帳（無法返回書架或修改內容）。'}
+                  行程已蓋章發佈囉！你還是可以在「記帳分帳」繼續新增旅途現場的小收據～
                 </span>
               </div>
             )}
@@ -3229,7 +3272,7 @@ export default function App() {
               {filteredPosts.length === 0 ? (
                 <div className="bg-[#FFFEFA] rounded-[26px] border-2 border-dashed border-[#B7A491] p-12 text-center space-y-2">
                   <CrayonCandyDoodle className="w-14 h-14 mx-auto" />
-                  <p className="text-sm font-black text-[#433730]">這個分類還空空的喔</p>
+                  <p className="text-sm font-black text-[#433730]">這個分類還空空的喔~</p>
                   <p className="text-xs text-[#7A6A5F]">
                     {canEditPlanning ? '快點右上角「張貼新點子」，貼上第一個旅行靈感！' : '等待編輯者貼上靈感便利貼'}
                   </p>
