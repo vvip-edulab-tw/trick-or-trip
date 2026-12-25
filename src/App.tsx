@@ -2970,7 +2970,9 @@ const openEditProjectModal = () => {
   // ==========================================================================
   const renderDashboard = () => (
     <div className="min-h-screen tot-paper-bg pb-16 overflow-x-clip">
-      <div className="sticky top-0 z-40">{renderRoleSwitcherBar()}</div>
+      {currentUser.email && !isViewerPreview && (
+         <div className="sticky top-0 z-40">{renderRoleSwitcherBar()}</div>
+      )}
 
       <header className="bg-[#FFFEFA]/92 backdrop-blur-sm border-b-2 border-[#433730] relative overflow-hidden">
         {/* 角落輕盈蠟筆小裝飾 */}
@@ -3164,8 +3166,8 @@ const openEditProjectModal = () => {
   const renderViewerLinkGate = () => (
   <div className="min-h-screen tot-paper-bg flex flex-col pb-16 overflow-x-clip">
   {currentUser.email && !isViewerPreview && (
-  {currentUser.email && !isViewerPreview && (<div className="sticky top-0 z-40">{renderRoleSwitcherBar()}</div>)}
-)}
+    <div className="sticky top-0 z-40">{renderRoleSwitcherBar()}</div>
+  )}
 
     <header className="bg-[#FFFEFA]/92 backdrop-blur-sm border-b-2 border-[#433730]">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
