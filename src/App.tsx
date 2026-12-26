@@ -2596,6 +2596,56 @@ const openEditProjectModal = () => {
     }
   };
 
+  const handleClickPromotePost = (post) => {
+    if (!post) return;
+    const itineraryDays = Array.isArray(project?.itinerary) ? project.itinerary : [];
+    const existingEntries = itineraryDays.flatMap((d) =>
+      (Array.isArray(d.items) ? d.items : [])
+        .filter((it) => it.sourcePostId === post.id)
+        .map((it) => ({ day: d.day, time: it.time || '' }))
+    );
+
+    const openPromoteModal = (defaultDay) => {
+      setPromotePostTarget(post);
+      setPromoteDay(defaultDay);
+      setPromoteTime('12:00');
+      setPromoteTransportTime('');
+    };
+
+    if (existingEntries.length > 0 || post.promoted) {
+      const usedDays = new Set(existingEntries.map((e) => e.day));
+      const nextFreeDay = itineraryDays.find((d) => !usedDays.has(d.day));
+      const suggestedDay = nextFreeDay ? nextFreeDay.day : selectedDay;
+
+      const whereText = existingEntries
+        .map((e) => `Day ${e.day}${e.time ? `（${e.time}）` : ''}`)
+        .join('、');
+      const nextHint =
+        nextFreeDay && existingEntries.length > 0
+          ? `（按「再加入一次」會先幫你預設到 Day ${suggestedDay}）`
+          : '';
+
+      const message =
+        existingEntries.length > 0
+          ? `這張便利貼已經排進 ${whereText} 囉！要再加入一次或改排其他天嗎？${nextHint}若只是想修改或移動原本那筆，請到「確定行程」分頁點編輯。`
+          : '這張便利貼先前已標記為「已加入行程」囉！要再加入一次或改排其他天嗎？若只是想修改原本那筆，請到「確定行程」分頁點編輯。';
+
+      setConfirmState({
+        title: '提醒：這張便利貼已加入過行程',
+        message,
+        confirmLabel: '再加入一次',
+        danger: false,
+        onConfirm: () => {
+          setConfirmState(null);
+          openPromoteModal(suggestedDay);
+        }
+      });
+      return;
+    }
+
+    openPromoteModal(selectedDay);
+  };
+  
   const handleConfirmPromoteToItinerary = async () => {
     if (!promotePostTarget || !project || !db || !activeProjectId) return;
     const newItem = {
@@ -3697,17 +3747,12 @@ const openEditProjectModal = () => {
                             {canEditPlanning && (
                               <button
                                 type="button"
-                                onClick={() => {
-                                  setPromotePostTarget(post);
-                                  setPromoteDay(selectedDay);
-                                  setPromoteTime('12:00');
-                                  setPromoteTransportTime('');
-                                }}
+                                onClick={() => handleClickPromotePost(post)}
                                 className="tot-btn tot-btn-yellow inline-flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-xl cursor-pointer"
                               >
                                 <Sparkles className="w-3.5 h-3.5" /> 一鍵轉入行程
                               </button>
-                            )}
+                            )}                          
                           </div>
 
                           {/* 卡片留言便利貼 */}
