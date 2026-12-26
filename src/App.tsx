@@ -3374,7 +3374,7 @@ const openEditProjectModal = () => {
 
     return (
       <div
-        className={`min-h-screen tot-paper-bg ${visibleNavTabs.length > 1 ? 'pb-28' : 'pb-14'} flex flex-col overflow-x-clip`}
+        className={`min-h-screen tot-paper-bg ${visibleNavTabs.length > 1 ? 'pb-0' : 'pb-14'} flex flex-col overflow-x-clip`}
       >
         {/* 合併單一 Sticky 頂部區塊，手機換行也不重疊 */}
         <div className="sticky top-0 z-30">
@@ -3924,7 +3924,7 @@ const openEditProjectModal = () => {
 
               {/* 天數票券分頁選擇列 */}
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <div className="flex items-center gap-2 overflow-x-auto pb-1.5 max-w-full">
+                <div className="flex items-center gap-2 overflow-x-auto pt-1.5 pb-2 pl-0.5 pr-1.5 max-w-full">
                   {project.itinerary.map((d) => {
                     const active = currentDayObj?.day === d.day;
                     return (
@@ -4506,7 +4506,7 @@ const openEditProjectModal = () => {
 
         {/* 底部固定切換導覽列（Q 彈手帳貼紙列） */}
         {visibleNavTabs.length > 1 && (
-          <nav className="fixed bottom-0 inset-x-0 z-30 bg-[#FFFEFA]/95 backdrop-blur-md border-t-2 border-[#433730] px-2 py-2 shadow-[0_-3px_0_rgba(67,55,48,0.08)]">
+          <nav className="sticky bottom-0 w-full z-30 bg-[#FFFEFA]/95 backdrop-blur-md border-t-2 border-[#433730] px-2 py-2 shadow-[0_-3px_0_rgba(67,55,48,0.08)]">
             <div className={`max-w-md mx-auto grid ${navGridClass} gap-1.5`}>
               {visibleNavTabs.map((item) => {
                 const Icon = item.icon;
