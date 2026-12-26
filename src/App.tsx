@@ -3720,22 +3720,19 @@ const openEditProjectModal = () => {
           --------------------------------------------------------------- */}
           {activeTab === 'chat' && (
             <div className="tot-card flex flex-col h-[calc(100vh-265px)] min-h-[420px] max-h-[680px] overflow-hidden">
-              <div className="px-5 py-3.5 border-b-2 border-dashed border-[#C9B5A0] flex items-center justify-between gap-2 bg-[#FEF5DA]">
-                <div>
+              <div className="px-4 sm:px-5 py-3 sm:py-3.5 border-b-2 border-dashed border-[#C9B5A0] bg-[#FEF5DA]">
+                <div className="min-w-0">
                   <h2 className="text-sm font-black text-[#433730] flex items-center gap-1.5">
-                    <MessageCircle className="w-4 h-4 text-[#D47022]" /> 旅遊聊天小角落
+                    <MessageCircle className="w-4 h-4 text-[#D47022] shrink-0" /> 旅遊聊天小角落
                   </h2>
                   <p className="text-[11px] font-medium text-[#746358]">
                     所有小紙條都會永久留在這裡，隨時方便回頭翻查！
                   </p>
                 </div>
-                <span className="tot-font-hand text-xs font-bold text-[#433730] bg-[#FFFEFA] px-3 py-1 rounded-full border-2 border-[#433730]">
-                  共 {project.messages.length} 則訊息
-                </span>
               </div>
 
               {/* 點點筆記紙對話區 */}
-              <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3.5 tot-dot-paper">
+              <div className="flex-1 overflow-y-auto p-3.5 sm:p-5 space-y-3.5 tot-dot-paper">
                 {project.messages.map((msg) => {
                   const isMine =
                     currentUser.email &&
@@ -3746,7 +3743,7 @@ const openEditProjectModal = () => {
                   if (isSystem) {
                     return (
                       <div key={msg.id} className="text-center py-1">
-                        <span className="inline-block px-3.5 py-1.5 rounded-full bg-[#EFEAF9] border border-dashed border-[#8D7BB8] text-[#53427E] text-[11px] font-bold">
+                        <span className="inline-block max-w-full px-3.5 py-1.5 rounded-full bg-[#EFEAF9] border border-dashed border-[#8D7BB8] text-[#53427E] text-[11px] font-bold break-words">
                           {msg.authorAvatar} {msg.text}
                         </span>
                       </div>
@@ -3760,7 +3757,7 @@ const openEditProjectModal = () => {
                           {msg.authorAvatar}
                         </div>
                       )}
-                      <div className={`max-w-[78%] space-y-1 ${isMine ? 'items-end flex flex-col' : ''}`}>
+                      <div className={`max-w-[78%] min-w-0 space-y-1 ${isMine ? 'items-end flex flex-col' : ''}`}>
                         {!isMine && (
                           <div className="flex items-center gap-1.5 px-1">
                             <span className="text-xs font-black text-[#433730]">{msg.authorName}</span>
@@ -3770,7 +3767,7 @@ const openEditProjectModal = () => {
                           </div>
                         )}
                         <div
-                          className={`px-4 py-2.5 text-sm leading-relaxed font-medium text-[#433730] ${
+                          className={`px-3.5 sm:px-4 py-2.5 text-sm leading-relaxed font-medium text-[#433730] break-words ${
                             isMine ? 'tot-bubble-mine' : 'tot-bubble-other'
                           }`}
                         >
@@ -3788,25 +3785,26 @@ const openEditProjectModal = () => {
               {isEditorOrAdmin ? (
                 <form
                   onSubmit={handleSendMessage}
-                  className="p-3 sm:p-4 border-t-2 border-[#433730] bg-[#FFFEFA] flex items-center gap-2"
+                  className="p-2.5 sm:p-4 border-t-2 border-[#433730] bg-[#FFFEFA] flex items-center gap-2 min-w-0"
                 >
                   <input
                     type="text"
                     value={chatInput}
                     onChange={(e) => setChatInput(e.target.value)}
-                    placeholder="輸入訊息或貼上連結，按 Enter 傳紙條..."
-                    className="tot-input flex-1 px-4 py-2.5 text-sm"
+                    placeholder="輸入訊息或貼上連結..."
+                    className="tot-input flex-1 min-w-0 px-3 sm:px-4 py-2 sm:py-2.5 text-base sm:text-sm"
                   />
                   <button
                     type="submit"
-                    className="tot-btn tot-btn-primary inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl text-sm font-black cursor-pointer shrink-0"
+                    className="tot-btn tot-btn-primary inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 rounded-2xl text-sm font-black cursor-pointer shrink-0 whitespace-nowrap"
                   >
-                    <Send className="w-4 h-4" /> 發送
+                    <Send className="w-4 h-4 shrink-0" />
+                    <span>發送</span>
                   </button>
                 </form>
               ) : (
                 <div className="p-3.5 border-t-2 border-dashed border-[#C9B5A0] bg-[#FBF4E6] text-center text-xs font-bold text-[#7A6A5F]">
-                  檢視者僅能查閱歷史對話，如需發言請點右上角「編輯者登入」喔。
+                  檢視者僅能查閱歷史對話，如需發言請使用編輯者帳號登入喔。
                 </div>
               )}
             </div>
