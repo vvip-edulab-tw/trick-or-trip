@@ -3095,26 +3095,33 @@ const openEditProjectModal = () => {
         </div>
 
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-5 sm:py-7 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 relative z-10">
-          <div className="flex items-center gap-3.5">
-            <img
-              src={`${import.meta.env.BASE_URL}logo.png`}
-              alt="Trick or TRIP"
-              className="w-12 h-12 sm:w-14 sm:h-14 object-contain shrink-0 rounded-full"
-            />
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="tot-font-hand text-3xl sm:text-[34px] font-black text-[#433730] leading-none tot-highlight-orange">
-                  Trick or TRIP
-                </h1>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EFEAF9] border border-[#8D7BB8] text-[#53427E] text-[10px] font-bold">
-                  <CrayonStarIcon className="w-3 h-3" color="#F6C453" /> 不給糖就去旅行！
-                </span>
-              </div>
-              <p className="text-xs text-[#7A6A5F] mt-1.5 font-medium">
-                共同旅遊手帳・討論點子牆・聊天小紙條・多幣別分帳
-              </p>
+         <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+           <img
+             src={`${import.meta.env.BASE_URL}logo-header.png`}
+             alt="Trick or TRIP"
+             className="h-14 sm:h-16 w-auto max-w-[140px] sm:max-w-[180px] object-contain shrink-0"
+           />
+           <div className="min-w-0 flex flex-col items-center gap-1.5">
+             <span className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-0.5 rounded-full bg-[#EFEAF9] text-[#53427E] text-[11px] sm:text-xs font-bold border-2 border-[#8D7BB8] whitespace-nowrap">
+               <svg
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 strokeWidth="2.2"
+                 strokeLinecap="round"
+                 strokeLinejoin="round"
+                 className="w-3.5 h-3.5 shrink-0"
+                 aria-hidden="true"
+               >
+                 <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+               </svg>
+               不給糖就去旅行！
+             </span>
+             <p className="text-[11px] sm:text-xs font-bold text-[#6B5B50] leading-snug text-center">
+               行程規劃・討論牆・聊天室・多幣別分帳
+             </p>
             </div>
-          </div>
+         </div>
 
           <div className="flex items-center gap-2.5 flex-wrap">
             {currentUser.email ? (
@@ -3341,6 +3348,14 @@ const openEditProjectModal = () => {
         </form>
       </div>
     </main>
+    {/* 明信片入口頁右下角小豬卡車裝飾 */}
+    <div className="max-w-5xl mx-auto w-full px-4 sm:px-6 mt-auto pt-4 pb-4 flex justify-end pointer-events-none select-none">
+      <img
+        src={`${import.meta.env.BASE_URL}pig-truck.png`}
+        alt=""
+        className="h-14 sm:h-16 w-auto object-contain block opacity-90"
+      />
+    </div>
   </div>
 );
 
@@ -3427,8 +3442,8 @@ const openEditProjectModal = () => {
                       </span>
                     )}
                   </div>
-                  <p className="tot-font-hand text-xs text-[#7A6A5F] truncate">
-                    {project.startDate} ~ {project.endDate}（{dur.days} 天 {dur.nights} 夜）· Trick or TRIP
+                  <p className="tot-font-hand text-[11px] sm:text-xs text-[#7A6A5F] truncate">
+                     {project.startDate} ~ {project.endDate}（{dur.days} 天 {dur.nights} 夜）
                   </p>
                 </div>
               </div>
@@ -3474,9 +3489,9 @@ const openEditProjectModal = () => {
                 ) : (
                   <>
                     <img
-                      src={`${import.meta.env.BASE_URL}logo.png`}
-                      alt="Trick or TRIP"
-                      className="w-10 h-10 sm:w-11 sm:h-11 object-contain shrink-0"
+                     src={`${import.meta.env.BASE_URL}logo-header.png`}
+                     alt="Trick or TRIP"
+                     className="h-9 sm:h-11 w-auto max-w-[115px] sm:max-w-[155px] object-contain shrink-0"
                     />
                   </>
                 )}
@@ -4470,6 +4485,24 @@ const openEditProjectModal = () => {
             </div>
           )}
         </main>
+        {/* 頁面右下角小豬卡車裝飾（會隨頁面加長往下移，聊天室分頁自動隱藏） */}
+        {activeTab !== 'chat' && (
+          <div className="max-w-5xl mx-auto w-full px-3 sm:px-6 mt-auto pt-6 flex justify-end pointer-events-none select-none">
+            <button
+              type="button"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              className="pointer-events-auto cursor-pointer transition-transform hover:-translate-y-0.5 active:scale-95"
+              title="回到最上面"
+              aria-label="回到頁面最上面"
+            >
+              <img
+                src={`${import.meta.env.BASE_URL}pig-truck.png`}
+                alt=""
+                className="h-14 sm:h-16 w-auto object-contain block opacity-90"
+              />
+            </button>
+         </div>
+        )}
 
         {/* 底部固定切換導覽列（Q 彈手帳貼紙列） */}
         {visibleNavTabs.length > 1 && (
