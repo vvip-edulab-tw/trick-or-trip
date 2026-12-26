@@ -2600,6 +2600,7 @@ const openEditProjectModal = () => {
     if (!promotePostTarget || !project || !db || !activeProjectId) return;
     const newItem = {
       id: `it-${Date.now()}`,
+      sourcePostId: promotePostTarget.id,
       time: promoteTime || '12:00',
       title: promotePostTarget.title,
       category: promotePostTarget.category,
@@ -2829,6 +2830,10 @@ const openEditProjectModal = () => {
   };
 
   const handleDeleteItineraryItem = (dayNum, itemId) => {
+    const targetDay = (project?.itinerary || []).find((d) => d.day === dayNum);
+    const targetItem = targetDay?.items?.find((it) => it.id === itemId);
+    const sourcePostId = targetItem?.sourcePostId || '';
+
     setConfirmState({
       title: '刪除行程項目',
       message: '確定要從行程表移除這個項目嗎？',
@@ -2839,8 +2844,30 @@ const openEditProjectModal = () => {
           d.day === dayNum ? { ...d, items: d.items.filter((it) => it.id !== itemId) } : d
         );
         await updateActiveProject((prev) => ({ ...prev, itinerary: nextItinerary }));
+
+        let clearedPostBadge = false;
+        if (sourcePostId && db && activeProjectId) {
+          const stillUsedElsewhere = nextItinerary.some((d) =>
+            (d.items || []).some((it) => it.sourcePostId === sourcePostId)
+          );
+          if (!stillUsedElsewhere) {
+            try {
+              await updateDoc(doc(db, 'projects', activeProjectId, 'posts', sourcePostId), {
+                promoted: false
+              });
+              clearedPostBadge = true;
+            } catch (err) {
+              console.warn('同步清除便利貼「已加入行程」標記略過：', err);
+            }
+          }
+        }
+
         setConfirmState(null);
-        triggerToast('已移除該行程項目');
+        triggerToast(
+          clearedPostBadge
+            ? '已移除該行程項目，並同步取消討論牆「已加入行程」標記'
+            : '已移除該行程項目'
+        );
       }
     });
   };
@@ -4491,7 +4518,7 @@ const openEditProjectModal = () => {
             <button
               type="button"
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-              className="pointer-events-auto cursor-pointer transition-transform hover:-translate-y-0.5 active:scale-95"
+              className="pointer-events-auto cursor-pointer transition-transform hover:-translate-y-0.5 active:scale-95 -mb-1"
               title="回到最上面"
               aria-label="回到頁面最上面"
             >
